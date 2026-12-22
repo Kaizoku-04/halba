@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>HALBA</title><meta property="og:title" content="HALBA"><meta property="og:description" content="Private page. You need the password to open it.">
+<style>:root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:20px;background:#0d0a08;color:#fff4e6;font:18px/1.5 "Helvetica Neue",Arial,sans-serif}
+form{width:min(420px,100%)}h1{font-size:34px;font-weight:900;margin:0 0 6px}p{margin:0 0 20px;color:#cdbba6}label{display:block;font-weight:700;margin-bottom:8px}
+input,button{width:100%;height:58px;border-radius:8px;font:inherit}input{background:#1d1814;color:inherit;border:1.5px solid #ead6b4;padding:0 16px;font-size:20px}button{margin-top:14px;border:0;background:#a3391e;color:#fff;font-weight:700;font-size:19px;cursor:pointer}button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible{outline:3px solid #ead6b4;outline-offset:3px}#m{min-height:28px;margin:14px 0 0;color:#ffb59c}</style></head>
+<body><form id="f" hidden><h1>HALBA</h1><p>This page is private.</p><label for="p">Password</label><input id="p" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required><button id="b">Open</button><p id="m" role="alert"></p></form>
+<script>(()=>{const C={"file":"car.bin","iter":600000,"salt":"NP5UspWZE8zfEBLzYEIQDg=="},$=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),K='halba-key-'+C.salt;let data;
+const get=()=>data||(data=fetch(C.file).then(r=>{if(!r.ok)throw Error('net');return r.arrayBuffer()}).catch(e=>{data=null;throw Error('net')}));
+async function open(raw){const buf=await get(),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode(C.file)},k,buf.slice(12));
+const html=new TextDecoder().decode(out);document.open();document.write(html);document.close()}
+const show=()=>{$('f').hidden=false;$('p').focus()};
+let saved=null;try{saved=localStorage.getItem(K)}catch(e){}
+if(saved)open(un(saved)).catch(e=>{if(e.message==='net')$('m').textContent='No connection. Reload the page to try again.';show()});else show();
+$('f').addEventListener('submit',async e=>{e.preventDefault();$('b').disabled=true;$('m').textContent='Opening...';
+try{const pw=new TextEncoder().encode($('p').value.toLowerCase().replace(/[^a-z0-9]/g,'')),b=await crypto.subtle.importKey('raw',pw,'PBKDF2',false,['deriveBits']);
+const raw=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(C.salt),iterations:C.iter},b,256);
+await get();try{localStorage.setItem(K,btoa(String.fromCharCode(...new Uint8Array(raw))))}catch(x){}
+await open(raw)}catch(x){try{localStorage.removeItem(K)}catch(y){}$('m').textContent=x.message==='net'?'No connection. Try again.':"That password didn't work. Check it and try again.";$('b').disabled=false}})})()</script></body></html>
